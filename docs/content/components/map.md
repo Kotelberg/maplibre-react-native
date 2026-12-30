@@ -264,9 +264,13 @@ Use it for feedback that can be taken back, such as a highlight. It is not
 called for a drag, a long press, a gesture with several fingers or the second
 tap of a double tap. A tap that a `Marker` or `ViewAnnotation` handles is
 either not reported or canceled.
-Each call is followed by exactly one `onPress` event, which can also come
-from a child `Source` component, or one `onTapCancel` event. A press whose
-propagation is stopped by the `Source` handler is only seen by that handler.
+Each call is followed by one `onPress` event, which can also come from a
+child `Source` component, or by one `onTapCancel` event. There are three
+exceptions. A press whose propagation is stopped by the `Source` handler is
+only seen by that handler. If the `onTapUp` handler is removed or the map
+unmounts before the tap is decided, neither event follows. On Android a
+`ViewAnnotation` cancels the tap and then sends its own press, which also
+reaches `onPress` of the map.
 
 **Type:** `(event: NativeSyntheticEvent<PressEvent>) => void`
 
