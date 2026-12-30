@@ -127,6 +127,14 @@ open class MLRNMapViewManager(
         mapView.setReactScrollEnabled(value)
     }
 
+    @ReactProp(name = "hasOnTapUp")
+    override fun setHasOnTapUp(
+        mapView: MLRNMapView,
+        value: Boolean,
+    ) {
+        mapView.setReactHasOnTapUp(value)
+    }
+
     @ReactProp(name = "touchZoom")
     override fun setTouchZoom(
         mapView: MLRNMapView,

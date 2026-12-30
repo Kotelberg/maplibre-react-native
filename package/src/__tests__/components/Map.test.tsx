@@ -67,6 +67,31 @@ describe("Map", () => {
     });
   });
 
+  describe("tap up", () => {
+    const event = { nativeEvent: { lngLat: CENTER, point: [100, 200] } };
+
+    test("is not requested from the native map without a listener", async () => {
+      const { getByTestId } = await renderMap({ onPress: jest.fn() });
+
+      expect(getByTestId(TEST_ID).props.hasOnTapUp).toBe(false);
+    });
+
+    test("is requested with a listener and passes both events on", async () => {
+      const onTapUp = jest.fn();
+      const onTapCancel = jest.fn();
+      const { getByTestId } = await renderMap({ onTapUp, onTapCancel });
+
+      expect(getByTestId(TEST_ID).props.hasOnTapUp).toBe(true);
+
+      await fireEvent(getByTestId(TEST_ID), "tapUp", event);
+      expect(onTapUp).toHaveBeenCalledWith(event);
+      expect(onTapCancel).not.toHaveBeenCalled();
+
+      await fireEvent(getByTestId(TEST_ID), "tapCancel");
+      expect(onTapCancel).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("imperative methods", () => {
     test("are exposed", async () => {
       const { mapRef } = await renderMap();

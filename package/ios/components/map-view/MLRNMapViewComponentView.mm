@@ -120,6 +120,31 @@ ViewState createViewState(NSDictionary *dict) {
     }
   }];
 
+  [_view setReactOnTapUp:^(NSDictionary *event) {
+    __typeof__(self) strongSelf = weakSelf;
+
+    if (strongSelf != nullptr && strongSelf->_eventEmitter != nullptr) {
+      PressEvent pressEvent = createPressEvent(event);
+
+      facebook::react::MLRNMapViewEventEmitter::OnTapUp eventStruct{pressEvent.lngLat,
+                                                                    pressEvent.point};
+
+      std::dynamic_pointer_cast<const facebook::react::MLRNMapViewEventEmitter>(
+          strongSelf->_eventEmitter)
+          ->onTapUp(eventStruct);
+    }
+  }];
+
+  [_view setReactOnTapCancel:^(NSDictionary *event) {
+    __typeof__(self) strongSelf = weakSelf;
+
+    if (strongSelf != nullptr && strongSelf->_eventEmitter != nullptr) {
+      std::dynamic_pointer_cast<const facebook::react::MLRNMapViewEventEmitter>(
+          strongSelf->_eventEmitter)
+          ->onTapCancel({});
+    }
+  }];
+
   [_view setReactOnRegionWillChange:^(NSDictionary *event) {
     __typeof__(self) strongSelf = weakSelf;
 
@@ -314,6 +339,10 @@ ViewState createViewState(NSDictionary *dict) {
 
   if (oldViewProps.preferredFramesPerSecond != newViewProps.preferredFramesPerSecond) {
     [_view setReactPreferredFramesPerSecond:newViewProps.preferredFramesPerSecond];
+  }
+
+  if (oldViewProps.hasOnTapUp != newViewProps.hasOnTapUp) {
+    [_view setReactHasOnTapUp:newViewProps.hasOnTapUp];
   }
 
   if (oldViewProps.dragPan != newViewProps.dragPan) {

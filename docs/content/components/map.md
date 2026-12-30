@@ -254,6 +254,34 @@ Called when a user long presses the map
 
 **Required:** No
 
+### `onTapUp`
+
+Called as soon as the finger of a tap goes up, before the map waits for a
+possible second tap. The `onPress` event comes about 300 ms later, with the
+same screen point. Its coordinate is also the same unless the camera moves in
+between.
+Use it for feedback that can be taken back, such as a highlight. It is not
+called for a drag, a long press, a gesture with several fingers or the second
+tap of a double tap. A tap that a `Marker` or `ViewAnnotation` handles is
+either not reported or canceled.
+Each call is followed by exactly one `onPress` event, which can also come
+from a child `Source` component, or one `onTapCancel` event. A press whose
+propagation is stopped by the `Source` handler is only seen by that handler.
+
+**Type:** `(event: NativeSyntheticEvent<PressEvent>) => void`
+
+**Required:** No
+
+### `onTapCancel`
+
+Called when the tap last reported by `onTapUp` does not become a press, for
+example because a second tap or a drag follows it. Only called if there is an
+`onTapUp` handler.
+
+**Type:** `(event: NativeSyntheticEvent<null>) => void`
+
+**Required:** No
+
 ### `onRegionWillChange`
 
 Called when the currently displayed map region is about to change

@@ -59,6 +59,7 @@ export { ProjectUnproject } from "@/examples/Map/ProjectUnproject";
 export { ShowAndHideLayer } from "@/examples/Map/ShowAndHideLayer";
 export { ShowClick } from "@/examples/Map/ShowClick";
 export { ShowMap } from "@/examples/Map/ShowMap";
+export { ShowTapUp } from "@/examples/Map/ShowTapUp";
 export { LocalStyleJSON } from "@/examples/Map/LocalStyleJSON";
 export { ShowRegionDidChange } from "@/examples/Map/ShowRegionDidChange";
 export { SourceLayerVisibility } from "@/examples/Map/SourceLayerVisibility";

@@ -69,8 +69,14 @@ typedef void (^StyleLoadedBlock)(MLNStyle *__nonnull style);
 @property (nonatomic, assign) BOOL useNativeUserLocationAnnotationView;
 @property (nonatomic, assign) BOOL annotationSelected;
 
+/// Whether taps are reported to reactOnTapUp and reactOnTapCancel.
+@property (nonatomic, assign) BOOL reactHasOnTapUp;
+
 @property (nonatomic, copy, nullable) RCTBubblingEventBlock reactOnPress;
 @property (nonatomic, copy, nullable) RCTBubblingEventBlock reactOnLongPress;
+
+@property (nonatomic, copy, nullable) RCTDirectEventBlock reactOnTapUp;
+@property (nonatomic, copy, nullable) RCTDirectEventBlock reactOnTapCancel;
 
 @property (nonatomic, copy, nullable) RCTDirectEventBlock reactOnRegionWillChange;
 @property (nonatomic, copy, nullable) RCTDirectEventBlock reactOnRegionIsChanging;

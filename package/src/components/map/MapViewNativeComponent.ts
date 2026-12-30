@@ -78,8 +78,12 @@ export interface NativeProps extends ViewProps {
   scaleBar?: CodegenTypes.WithDefault<boolean, false>;
   scaleBarPosition?: NativeOrnamentViewPosition;
 
+  hasOnTapUp?: CodegenTypes.WithDefault<boolean, false>;
+
   onPress?: CodegenTypes.BubblingEventHandler<NativePressEvent>;
   onLongPress?: CodegenTypes.BubblingEventHandler<NativePressEvent>;
+  onTapUp?: CodegenTypes.DirectEventHandler<NativePressEvent>;
+  onTapCancel?: CodegenTypes.DirectEventHandler<null>;
 
   onRegionWillChange?: CodegenTypes.DirectEventHandler<NativeViewStateEvent>;
   onRegionIsChanging?: CodegenTypes.DirectEventHandler<NativeViewStateEvent>;

@@ -96,6 +96,7 @@ open class MLRNMapView(
     ),
     OnMapReadyCallback,
     MapLibreMap.OnMapClickListener,
+    MapLibreMap.OnMapTapUpListener,
     MapLibreMap.OnMapLongClickListener,
     MapView.OnCameraDidChangeListener,
     MapView.OnWillStartLoadingMapListener,
@@ -138,6 +139,12 @@ open class MLRNMapView(
     private var mapStyle: String? = null
     private var insets: ReadableArray? = null
     private var preferredFramesPerSecond: Int? = null
+
+    private var hasOnTapUp = false
+    private var acceptsClicks = false
+
+    /** True from the tap up event until a press or a cancel event follows it. */
+    private var tapUpUnresolved = false
 
     private var scrollEnabled: Boolean? = null
     private var touchZoomEnabled: Boolean? = null
@@ -509,6 +516,8 @@ open class MLRNMapView(
         mapLibreMap.getStyle { style ->
             mapLibreMap.addOnMapClickListener(this)
             mapLibreMap.addOnMapLongClickListener(this)
+            acceptsClicks = true
+            updateTapUpListener()
             setUpImage(style)
             addQueuedFeatures()
         }
@@ -560,6 +569,7 @@ open class MLRNMapView(
         symbolManager = SymbolManager(this, this.mapLibreMap!!, style)
         symbolManager!!.setIconAllowOverlap(true)
         symbolManager!!.addClickListener { symbol ->
+            onMapTapCanceled()
             onPointAnnotationClick(symbol)
             true
         }
@@ -646,8 +656,34 @@ open class MLRNMapView(
         }
     }
 
+    override fun onMapTapUp(latLng: LatLng) {
+        if (paused || destroyed || !isAttachedToWindow) {
+            return
+        }
+
+        val screenPoint = mapLibreMap!!.projection.toScreenLocation(latLng)
+
+        if (markerViewManager?.isPointInsideMarker(screenPoint) == true) {
+            return
+        }
+
+        screenPoint.x /= this.displayDensity
+        screenPoint.y /= this.displayDensity
+
+        tapUpUnresolved = true
+        eventDispatcher?.dispatchEvent(MapPressEvent(surfaceId, id, "onTapUp", latLng, screenPoint))
+    }
+
+    override fun onMapTapCanceled() {
+        if (tapUpUnresolved) {
+            tapUpUnresolved = false
+            handleMapChangedEvent("onTapCancel")
+        }
+    }
+
     override fun onMapClick(latLng: LatLng): Boolean {
         if (paused || destroyed || !isAttachedToWindow) {
+            onMapTapCanceled()
             return true
         }
 
@@ -658,11 +694,14 @@ open class MLRNMapView(
         if (markerViewManager != null) {
             val hitMarker = markerViewManager!!.findMarkerAtPoint(screenPoint)
             if (hitMarker != null) {
+                onMapTapCanceled()
                 val pressPoint = PointF(screenPoint.x / displayDensity, screenPoint.y / displayDensity)
                 hitMarker.markerView.onPress(latLng, pressPoint)
                 return true
             }
         }
+
+        tapUpUnresolved = false
 
         val hits: MutableMap<String, MutableList<Feature>?> = HashMap()
         val hitPressableSources: MutableList<MLRNPressableSource<*>> = ArrayList()
@@ -874,6 +913,22 @@ open class MLRNMapView(
     fun setReactPreferredFramesPerSecond(preferredFramesPerSecond: Int?) {
         this.preferredFramesPerSecond = preferredFramesPerSecond
         updatePreferredFramesPerSecond()
+    }
+
+    fun setReactHasOnTapUp(hasOnTapUp: Boolean) {
+        this.hasOnTapUp = hasOnTapUp
+        updateTapUpListener()
+    }
+
+    private fun updateTapUpListener() {
+        val map = mapLibreMap ?: return
+
+        map.removeOnMapTapUpListener(this)
+        if (hasOnTapUp && acceptsClicks) {
+            map.addOnMapTapUpListener(this)
+        } else {
+            tapUpUnresolved = false
+        }
     }
 
     fun setReactScrollEnabled(scrollEnabled: Boolean) {

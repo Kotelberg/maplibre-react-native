@@ -8,12 +8,17 @@
 #import "MLRNMapTouchEvent.h"
 #import "MLRNNativeUserLocation.h"
 #import "MLRNStyle.h"
+#import "MLRNTapGestureRecognizer.h"
 #import "MLRNUserLocation.h"
 #import "MLRNUtils.h"
 
 @implementation MLRNMapView {
   BOOL _pendingInitialLayout;
   CGPoint _lastTapPoint;
+  MLRNTapGestureRecognizer *_tapGestureRecognizer;
+  // Set from the tap up event until a press or a cancel event follows it.
+  BOOL _tapUpUnresolved;
+  NSUInteger _tapUpCount;
 }
 
 static double const DEG2RAD = M_PI / 180;
@@ -48,8 +53,9 @@ static double const M2PI = M_PI * 2;
     [self _applyCompassVisibility];
 
     // Setup map gesture recognizers
-    UITapGestureRecognizer *tap =
-        [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(didTapMap:)];
+    MLRNTapGestureRecognizer *tap =
+        [[MLRNTapGestureRecognizer alloc] initWithTarget:self action:@selector(didTapMap:)];
+    _tapGestureRecognizer = tap;
 
     UILongPressGestureRecognizer *longPress =
         [[UILongPressGestureRecognizer alloc] initWithTarget:self
@@ -265,7 +271,76 @@ static double const M2PI = M_PI * 2;
   }
 }
 
+- (void)setReactHasOnTapUp:(BOOL)reactHasOnTapUp {
+  _reactHasOnTapUp = reactHasOnTapUp;
+
+  if (!reactHasOnTapUp) {
+    _tapGestureRecognizer.onTapUp = nil;
+    _tapGestureRecognizer.onReset = nil;
+    _tapUpUnresolved = NO;
+    return;
+  }
+
+  __weak __typeof__(self) weakSelf = self;
+  _tapGestureRecognizer.onTapUp = ^(UITouch *touch) {
+    [weakSelf handleTapUp:touch];
+  };
+  _tapGestureRecognizer.onReset = ^{
+    [weakSelf handleTapReset];
+  };
+}
+
+- (void)handleTapUp:(UITouch *)touch {
+  if (_tapUpUnresolved || self.reactOnTapUp == nil || ![self isTouchOnMap:touch]) {
+    return;
+  }
+
+  _tapUpUnresolved = YES;
+  _tapUpCount++;
+
+  CGPoint screenPoint = [_tapGestureRecognizer locationInView:self];
+  MLRNMapTouchEvent *event = [MLRNMapTouchEvent makeTapEvent:self withPoint:screenPoint];
+  self.reactOnTapUp(event.toJSON);
+}
+
+- (void)handleTapReset {
+  if (!_tapUpUnresolved) {
+    return;
+  }
+
+  // The press can still come in this turn of the run loop, also from didDeselectAnnotation.
+  NSUInteger tapUpCount = _tapUpCount;
+  __weak __typeof__(self) weakSelf = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [weakSelf cancelTapUp:tapUpCount];
+  });
+}
+
+- (void)cancelTapUp:(NSUInteger)tapUpCount {
+  if (!_tapUpUnresolved || _tapUpCount != tapUpCount) {
+    return;
+  }
+
+  _tapUpUnresolved = NO;
+  if (self.reactOnTapCancel != nil) {
+    self.reactOnTapCancel(nil);
+  }
+}
+
+// Annotations and ornaments such as the compass handle their own taps.
+- (BOOL)isTouchOnMap:(UITouch *)touch {
+  for (UIView *view = touch.view; view != nil && view != self; view = view.superview) {
+    if ([view isKindOfClass:[MLNAnnotationView class]] || view.gestureRecognizers.count > 0 ||
+        [view isKindOfClass:[UIControl class]]) {
+      return NO;
+    }
+  }
+  return YES;
+}
+
 - (void)handleTapAtPoint:(CGPoint)screenPoint {
+  _tapUpUnresolved = NO;
+
   NSArray<MLRNSource *> *touchableSources = [self getAllTouchableSources];
 
   NSMutableDictionary<NSString *, NSArray<id<MLNFeature>> *> *hits =
